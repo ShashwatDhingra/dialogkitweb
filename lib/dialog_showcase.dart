@@ -1,9 +1,13 @@
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:dialog_kit_web/res/rating_dialogs_list.dart';
+import 'package:dialog_kit_web/res/update_dialogs_list.dart';
 import 'package:dialog_kit_web/widgets/installation_widget.dart';
 import 'package:ease_x/ease_x.dart';
 import 'package:flutter/material.dart';
+
+import 'res/dialog_item_model.dart';
 
 class DialogShowcasePage extends StatefulWidget {
   const DialogShowcasePage({super.key});
@@ -14,13 +18,10 @@ class DialogShowcasePage extends StatefulWidget {
 
 class _DialogShowcasePageState extends State<DialogShowcasePage>
     with SingleTickerProviderStateMixin {
-  final List<String> categories = [
-    "Alerts",
-    "Confirmations",
-    "Custom",
-    "Bottom Sheets",
-    "Full Screens",
-  ];
+  Map<String, dynamic> categories = {
+    "Update Dialogs": updateDialogList,
+    'Rating Dialogs': ratingDialogList,
+  };
 
   int selectedCategory = 0;
   DialogItem? selectedDialog;
@@ -139,7 +140,7 @@ class _DialogShowcasePageState extends State<DialogShowcasePage>
                             horizontal: 14,
                           ),
                           child: Text(
-                            categories[i],
+                            categories.entries.toList()[i].key,
                             style: TextStyle(
                               color: isSelected ? Colors.white : Colors.white54,
                               fontSize: 13,
@@ -162,7 +163,9 @@ class _DialogShowcasePageState extends State<DialogShowcasePage>
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeInCubic,
                   child: selectedDialog == null
-                      ? _buildDialogGrid(demoDialogs)
+                      ? _buildDialogGrid(
+                          categories.entries.toList()[selectedCategory].value,
+                        )
                       : _buildDialogDetail(),
                 ),
               ),
@@ -190,8 +193,9 @@ class _DialogShowcasePageState extends State<DialogShowcasePage>
           child: Container(
             // padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.grey.shade900.withAlpha(150),
+              color: Colors.black,
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(width: 0.3, color: Colors.white),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -199,11 +203,10 @@ class _DialogShowcasePageState extends State<DialogShowcasePage>
                 Expanded(
                   flex: 7,
                   child: Image.asset(
-                    'assets/update_dialogs/update_dialog_01.png',
+                    d.previewImage,
                     fit: BoxFit.contain,
                   ).pad(all: 12),
                 ),
-                const SizedBox(height: 16),
                 Expanded(
                   flex: 1,
                   child: Container(
@@ -317,11 +320,7 @@ class _AnimatedGradientBackgroundState extends State<AnimatedGradientBackground>
             gradient: LinearGradient(
               begin: Alignment(-1 + 2 * _animation.value, -1),
               end: Alignment(1 - 2 * _animation.value, 1),
-              colors: [
-                const Color(0xFF0F2027),
-                const Color(0xFF203A43),
-                const Color(0xFF2C5364),
-              ],
+              colors: [Colors.black, Colors.black, Colors.black],
               stops: const [0.0, 0.5, 1.0],
             ),
           ),
@@ -330,56 +329,3 @@ class _AnimatedGradientBackgroundState extends State<AnimatedGradientBackground>
     );
   }
 }
-
-// --- Demo Dialog Model ---
-class DialogItem {
-  final String id;
-  final String previewImage;
-  final String fullWidgetCode;
-  final String packageUsageCode;
-
-  DialogItem({
-    required this.id,
-    required this.previewImage,
-    required this.fullWidgetCode,
-    required this.packageUsageCode,
-  });
-}
-
-// --- Demo Dialogs ---
-final demoDialogs = [
-  DialogItem(
-    id: "DK001",
-    previewImage: "assets/update_dialogs/update_dialog_001.png",
-    fullWidgetCode: """
-class MyDialog extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text("Hello"),
-      content: Text("This is DK001"),
-    );
-  }
-}
-""",
-    packageUsageCode:
-        'RatingDialogService.showDialog(DK001, title: "Text", onPressed: () {});',
-  ),
-  DialogItem(
-    id: "DK002",
-    previewImage: "assets/dialog1.png",
-    fullWidgetCode: """
-class MyDialog extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text("Hello"),
-      content: Text("This is DK002"),
-    );
-  }
-}
-""",
-    packageUsageCode:
-        'RatingDialogService.showDialog(DK002, title: "Text", onPressed: () {});',
-  ),
-];
