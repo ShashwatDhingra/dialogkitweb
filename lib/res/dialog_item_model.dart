@@ -2,13 +2,15 @@
 class DialogItem {
   final String id;
   final String previewImage;
-  final String fullWidgetCode;
-  final String packageUsageCode;
+  final Future<String?> fullWidgetCode;
+  final String dialogUsageCode;
+  final String mockupImage;
 
   DialogItem({
     required this.id,
     required this.previewImage,
     required this.fullWidgetCode,
-    required this.packageUsageCode,
+    required this.dialogUsageCode,
+    required this.mockupImage,
   });
 }

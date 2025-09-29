@@ -1,11 +1,14 @@
-import 'dart:math';
 import 'dart:ui';
 
+import 'package:dialog_kit_web/res/account_setup_dialog_list.dart';
+import 'package:dialog_kit_web/res/alert_dialog_list.dart';
+import 'package:dialog_kit_web/res/no_internet_dialog_list.dart';
 import 'package:dialog_kit_web/res/rating_dialogs_list.dart';
+import 'package:dialog_kit_web/res/result_dialog_list.dart';
 import 'package:dialog_kit_web/res/update_dialogs_list.dart';
 import 'package:dialog_kit_web/widgets/installation_widget.dart';
-import 'package:ease_x/ease_x.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'res/dialog_item_model.dart';
 
@@ -21,287 +24,373 @@ class _DialogShowcasePageState extends State<DialogShowcasePage>
   Map<String, dynamic> categories = {
     "Update Dialogs": updateDialogList,
     'Rating Dialogs': ratingDialogList,
+    'Result Dialogs': resultDialogList,
+    'Account Setup Dialogs': accountSetupDialogList,
+    'Alert Dialogs': alertDialogList,
+    'No Internet Dialogs': noInternetDialogList,
   };
 
   int selectedCategory = 0;
   DialogItem? selectedDialog;
-
-  late AnimationController _controller;
-  final int particleCount = 50;
-  final List<Offset> particles = [];
-  final List<Offset> velocities = [];
+  late List<bool> _isHovering;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 60),
-    )..repeat();
-
-    final size = MediaQueryData.fromWindow(WidgetsBinding.instance.window).size;
-    final random = Random();
-    for (int i = 0; i < particleCount; i++) {
-      particles.add(
-        Offset(
-          random.nextDouble() * size.width,
-          random.nextDouble() * size.height,
-        ),
-      );
-      velocities.add(
-        Offset(
-          (random.nextDouble() - 0.5) * 0.5,
-          (random.nextDouble() - 0.5) * 0.5,
-        ),
-      );
-    }
-
-    _controller.addListener(() {
-      setState(() {
-        for (int i = 0; i < particleCount; i++) {
-          final p = particles[i] + velocities[i];
-          final w = size.width;
-          final h = size.height;
-          double x = p.dx, y = p.dy;
-          if (x < 0 || x > w)
-            velocities[i] = Offset(-velocities[i].dx, velocities[i].dy);
-          if (y < 0 || y > h)
-            velocities[i] = Offset(velocities[i].dx, -velocities[i].dy);
-          particles[i] = Offset(p.dx.clamp(0, w), p.dy.clamp(0, h));
-        }
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+    _isHovering = List.generate(categories.length, (index) => false);
   }
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final isMobile = size.width < 700; // mobile breakpoint
+    final isTablet = size.width >= 700 && size.width < 1100;
+
     return Scaffold(
+      appBar: FrostedAppBar(isMobile: isMobile),
+      drawer: isMobile
+          ? Row(
+              children: [
+                Drawer(
+                  backgroundColor: Colors.black,
+                  child: _buildSidebarContent(isMobile: true),
+                ),
+                SizedBox(width: 3),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  width: 4,
+                  height: 70,
+                ),
+              ],
+            )
+          : null,
       backgroundColor: Colors.black,
-      body: Stack(
+      body: Row(
         children: [
-          // --- Animated Dark Gradient ---
-          const AnimatedGradientBackground(),
-
-          // --- Slight Blur overlay ---
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-            child: Container(color: Colors.black.withOpacity(0.2)),
-          ),
-
-          // --- Particles Layer ---
-          CustomPaint(
-            size: size,
-            painter: _ParticlePainter(particles: particles),
-          ),
-
-          // --- Main UI ---
-          Row(
-            children: [
-              // Sidebar
-              Container(
-                width: 200,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 40,
-                  horizontal: 16,
-                ),
-                child: ListView(
-                  children: [
-                    const Text(
-                      "Categories",
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                    const SizedBox(height: 30),
-                    ...List.generate(categories.length, (i) {
-                      final isSelected = i == selectedCategory;
-                      return GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            selectedCategory = i;
-                            selectedDialog = null;
-                          });
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOut,
-                          margin: const EdgeInsets.symmetric(vertical: 6),
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 12,
-                            horizontal: 14,
-                          ),
-                          child: Text(
-                            categories.entries.toList()[i].key,
-                            style: TextStyle(
-                              color: isSelected ? Colors.white : Colors.white54,
-                              fontSize: 13,
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-              ),
-
-              // Showcase Area
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 600),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  child: selectedDialog == null
-                      ? _buildDialogGrid(
-                          categories.entries.toList()[selectedCategory].value,
-                        )
-                      : _buildDialogDetail(),
-                ),
-              ),
-            ],
+          if (!isMobile)
+            Container(
+              width: isTablet ? 180 : 220,
+              color: Colors.black,
+              child: _buildSidebarContent(),
+            ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 600),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              child: selectedDialog == null
+                  ? _buildDialogGrid(
+                      categories.entries.toList()[selectedCategory].value,
+                      isMobile: isMobile,
+                      isTablet: isTablet,
+                    )
+                  : _buildDialogDetail(selectedDialog!),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildDialogGrid(List<DialogItem> dialogs) {
+  Widget _buildSidebarContent({bool isMobile = false}) {
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 16),
+      children: [
+        if (isMobile)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 16),
+            child: Text(
+              "Categories",
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ...List.generate(
+          categories.length,
+          (i) => _buildCategoryItem(
+            index: i,
+            categoryName: categories.entries.toList()[i].key,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCategoryItem({
+    required int index,
+    required String categoryName,
+  }) {
+    final isSelected = index == selectedCategory;
+    final isHovering = _isHovering[index];
+
+    const int neutralAlpha = 130;
+    final int targetAlpha = isSelected
+        ? 255
+        : (isHovering ? 230 : neutralAlpha);
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.basic,
+      onEnter: (_) => setState(() => _isHovering[index] = true),
+      onExit: (_) => setState(() => _isHovering[index] = false),
+      child: Builder(
+        builder: (context) {
+          return ListTile(
+            contentPadding: const EdgeInsets.symmetric(vertical: 6),
+            title: AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 250),
+              style: TextStyle(
+                color: Colors.white.withAlpha(targetAlpha),
+                fontSize: 14,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w400,
+              ),
+              child: Text(categoryName),
+            ),
+            onTap: () {
+              setState(() {
+                selectedCategory = index;
+                selectedDialog = null;
+              });
+              if (Scaffold.of(context).isDrawerOpen) Navigator.pop(context);
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildDialogGrid(
+    List<DialogItem> dialogs, {
+    required bool isMobile,
+    required bool isTablet,
+  }) {
+    int crossAxisCount = 4;
+    if (isTablet) crossAxisCount = 2;
+    if (isMobile) crossAxisCount = 1;
+
     return GridView.builder(
       key: ValueKey("grid_${dialogs.first.id}"),
-      padding: const EdgeInsets.all(40),
+      padding: const EdgeInsets.all(20),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        mainAxisSpacing: 24,
-        crossAxisSpacing: 24,
+        crossAxisCount: crossAxisCount,
+        mainAxisSpacing: 20,
+        crossAxisSpacing: 20,
+        childAspectRatio: isMobile ? 1.1 : 1,
       ),
       itemCount: dialogs.length,
       itemBuilder: (context, i) {
         final d = dialogs[i];
-        return GestureDetector(
-          onTap: () => setState(() => selectedDialog = d),
-          child: Container(
-            // padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.black,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(width: 0.3, color: Colors.white),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Expanded(
-                  flex: 7,
-                  child: Image.asset(
-                    d.previewImage,
-                    fit: BoxFit.contain,
-                  ).pad(all: 12),
-                ),
-                Expanded(
-                  flex: 1,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.only(
-                        bottomLeft: Radius.circular(12),
-                        bottomRight: Radius.circular(12),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          d.id,
-                          style: const TextStyle(
-                            color: Colors.black,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        return DialogCard(
+          d: d,
+          onSelect: () => setState(() => selectedDialog = d),
         );
       },
     );
   }
 
-  Widget _buildDialogDetail() => InstallationWidget();
+  Widget _buildDialogDetail(DialogItem item) => InstallationWidget(
+    dialogItem: item,
+    close: () => setState(() => selectedDialog = null),
+  );
 }
 
-// --- Particle Painter ---
-class _ParticlePainter extends CustomPainter {
-  final List<Offset> particles;
-  _ParticlePainter({required this.particles});
+class DialogCard extends StatefulWidget {
+  final DialogItem d;
+  final Function onSelect;
+  const DialogCard({super.key, required this.d, required this.onSelect});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white.withOpacity(0.1)
-      ..strokeWidth = 1;
+  State<DialogCard> createState() => _DialogCardState();
+}
 
-    // Draw lines between close particles
-    for (int i = 0; i < particles.length; i++) {
-      for (int j = i + 1; j < particles.length; j++) {
-        final dist = (particles[i] - particles[j]).distance;
-        if (dist < 100) {
-          final alpha = (1.0 - dist / 100) * 0.2;
-          paint.color = Colors.white.withOpacity(alpha);
-          canvas.drawLine(particles[i], particles[j], paint);
-        }
-      }
-    }
+class _DialogCardState extends State<DialogCard> {
+  double borderWidth = 0.3;
 
-    // Draw particles
-    for (final p in particles) {
-      canvas.drawCircle(p, 2, Paint()..color = Colors.white.withAlpha(27));
-    }
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.basic,
+      onEnter: (_) => setState(() => borderWidth = 0.6),
+      onExit: (_) => setState(() => borderWidth = 0.3),
+      child: GestureDetector(
+        onTap: () => widget.onSelect(),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          decoration: BoxDecoration(
+            color: Colors.black,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(width: borderWidth, color: Colors.white),
+          ),
+          child: Column(
+            children: [
+              Expanded(
+                flex: 7,
+                child: Padding(
+                  padding: const EdgeInsets.all(12.0),
+                  child: Image.asset(
+                    widget.d.previewImage,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+              Container(
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(12),
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  widget.d.id,
+                  style: const TextStyle(
+                    color: Colors.black,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant _ParticlePainter oldDelegate) => true;
 }
 
-// --- Animated Gradient Background ---
-class AnimatedGradientBackground extends StatefulWidget {
-  const AnimatedGradientBackground({super.key});
+class AuroraBackground extends StatefulWidget {
+  const AuroraBackground({super.key});
 
   @override
-  State<AnimatedGradientBackground> createState() =>
-      _AnimatedGradientBackgroundState();
+  State<AuroraBackground> createState() => _AuroraBackgroundState();
 }
 
-class _AnimatedGradientBackgroundState extends State<AnimatedGradientBackground>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
+class _AuroraBackgroundState extends State<AuroraBackground>
+    with TickerProviderStateMixin {
+  late AnimationController _gradientController;
+  late AnimationController _bgPulseController;
+  late AnimationController _particleController;
 
   @override
   void initState() {
     super.initState();
+
+    _gradientController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    )..repeat(reverse: true);
+
+    _bgPulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 5),
+      lowerBound: 0.9,
+      upperBound: 1.15,
+    )..repeat(reverse: true);
+
+    _particleController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _gradientController.dispose();
+    _bgPulseController.dispose();
+    _particleController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        AnimatedBuilder(
+          animation: _gradientController,
+          builder: (context, child) {
+            return Center(
+              child: ScaleTransition(
+                scale: _bgPulseController,
+                child: Container(
+                  width: 600,
+                  height: 600,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        Colors.blue.withOpacity(0.12),
+                        Colors.purple.withOpacity(0.08),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class FrostedAppBar extends StatefulWidget implements PreferredSizeWidget {
+  final bool isMobile;
+  const FrostedAppBar({super.key, required this.isMobile});
+
+  @override
+  State<FrostedAppBar> createState() => _FrostedAppBarState();
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+}
+
+class _FrostedAppBarState extends State<FrostedAppBar>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _blurAnimation;
+  late Animation<double> _opacityAnimation;
+
+  double _lastWidth = 0;
+
+  @override
+  void initState() {
+    super.initState();
+
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 10),
-    )..repeat(reverse: true);
-    _animation = Tween<double>(
-      begin: 0,
-      end: 1,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+      duration: const Duration(milliseconds: 500), // smooth resize animation
+    );
+
+    _blurAnimation = Tween<double>(begin: 20, end: 20).animate(_controller);
+    _opacityAnimation = Tween<double>(
+      begin: 0.04,
+      end: 0.04,
+    ).animate(_controller);
+  }
+
+  void _animateTo(double width) {
+    // map width -> target values
+    final targetBlur = width < 600 ? 15.0 : 30.0;
+    final targetOpacity = width < 600 ? 0.03 : 0.08;
+
+    _blurAnimation = Tween<double>(
+      begin: _blurAnimation.value,
+      end: targetBlur,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
+
+    _opacityAnimation = Tween<double>(
+      begin: _opacityAnimation.value,
+      end: targetOpacity,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
+
+    _controller.forward(from: 0);
   }
 
   @override
@@ -312,18 +401,121 @@ class _AnimatedGradientBackgroundState extends State<AnimatedGradientBackground>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _animation,
-      builder: (context, child) {
-        return Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment(-1 + 2 * _animation.value, -1),
-              end: Alignment(1 - 2 * _animation.value, 1),
-              colors: [Colors.black, Colors.black, Colors.black],
-              stops: const [0.0, 0.5, 1.0],
-            ),
-          ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (_lastWidth != constraints.maxWidth) {
+          _lastWidth = constraints.maxWidth;
+          _animateTo(_lastWidth); // trigger animation on resize
+        }
+
+        return AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            return AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              leading: Builder(
+                builder: (context) => GestureDetector(
+                  onTap: () {
+                    Scaffold.of(context).openDrawer();
+                  },
+                  child: AnimatedOpacity(
+                    duration: Duration(milliseconds: 300),
+                    opacity: widget.isMobile ? 1.0 : 0.0,
+                    child: Padding(
+                      padding: EdgeInsets.only(left: 12.0),
+                      child: Icon(Icons.drag_handle, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+              leadingWidth: widget.isMobile ? 56 : 0,
+              centerTitle: widget.isMobile,
+              title: AnimatedAlign(
+                duration: const Duration(milliseconds: 500),
+                curve: Curves.easeInOut,
+                alignment: widget.isMobile
+                    ? Alignment.center
+                    : Alignment.centerLeft,
+                child: GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(width: 10),
+                      const Text(
+                        "Dialog Kit",
+                        style: TextStyle(color: Colors.white, fontSize: 18),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              actions: [
+                IconButton(
+                  onPressed: () async {
+                    final url = Uri.parse(
+                      'https://github.com/ShashwatDhingra/dialog_kit',
+                    );
+                    if (!await launchUrl(
+                      url,
+                      mode: LaunchMode.externalApplication,
+                    )) {
+                      throw 'Could not launch $url';
+                    }
+                  },
+                  icon: Image.asset(
+                    'assets/github-logo.png',
+                    color: Colors.white,
+                    width: 22,
+                  ),
+                ),
+                IconButton(
+                  onPressed: () async {
+                    final url = Uri.parse(
+                      'https://pub.dev/packages/dialog_kit',
+                    );
+                    if (!await launchUrl(
+                      url,
+                      mode: LaunchMode.externalApplication,
+                    )) {
+                      throw 'Could not launch $url';
+                    }
+                  },
+                  icon: Image.asset('assets/pub_dev.png', width: 22),
+                ),
+              ],
+              flexibleSpace: ClipRRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(
+                    sigmaX: _blurAnimation.value,
+                    sigmaY: _blurAnimation.value,
+                  ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.white.withOpacity(_opacityAnimation.value),
+                          Colors.white.withOpacity(
+                            _opacityAnimation.value * 1.5,
+                          ),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      border: Border(
+                        bottom: BorderSide(
+                          color: Colors.white.withOpacity(0.3),
+                          width: 0.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
         );
       },
     );

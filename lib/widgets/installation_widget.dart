@@ -1,104 +1,204 @@
+import 'package:dialog_kit_web/constants/dk_hover.dart';
+import 'package:dialog_kit_web/dialog_showcase.dart';
+import 'package:dialog_kit_web/res/dialog_item_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_highlight/flutter_highlight.dart';
+
+const Color _kSurfaceColor = Color(
+  0xFF252526,
+); // Slightly lighter for containers/tabs
+const Color _kAccentColor = Color(0xFF569CD6); // Blue for highlights/selection
+const Color _kOnSurfaceColor = Colors.white70;
 
 class InstallationWidget extends StatefulWidget {
-  const InstallationWidget({super.key});
+  final DialogItem dialogItem;
+  final Function close;
+
+  const InstallationWidget({
+    super.key,
+    required this.dialogItem,
+    required this.close,
+  });
 
   @override
   State<InstallationWidget> createState() => _InstallationWidgetState();
 }
 
 class _InstallationWidgetState extends State<InstallationWidget> {
-  final List<String> categories = [
-    "Installation",
-    "Setup Manually",
-    "Dependencies",
-  ];
-
-  int selectedCategory = 0;
+  final List<String> _categories = const ["Installation", "Setup Manually"];
+  int _selectedCategory = 0;
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Center(
-        child: Container(
-          padding: const EdgeInsets.all(40),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // --- Header ---
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white38,
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: Icon(
-                      Icons.arrow_left_rounded,
-                      color: Colors.white70,
-                    ),
-                  ),
-                  SizedBox(width: 22),
-                  const Text(
-                    "Dialog Showcase - DK110",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 40),
+      body: Stack(
+        children: [
+          Opacity(opacity: 0.3, child: AuroraBackground()),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isMobile = constraints.maxWidth < 900;
+              final padding = isMobile ? 20.0 : 40.0;
 
-              // --- Animated Tabs/Categories ---
-              _buildCategoryTabs(),
-              const SizedBox(height: 40),
-
-              // --- Animated Content ---
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 500),
-                  child: _buildContentForCategory(selectedCategory),
+              return SingleChildScrollView(
+                child: Padding(
+                  padding: EdgeInsets.all(padding),
+                  child: isMobile
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildHeader(fontSize: 24),
+                            const SizedBox(height: 20),
+                            _buildMockupDisplay(width: screenWidth * 0.8),
+                            const SizedBox(height: 20),
+                            _buildCategoryTabs(),
+                            const SizedBox(height: 20),
+                            _buildContentForCategory(_selectedCategory),
+                          ],
+                        )
+                      : Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Left Content
+                            Expanded(
+                              flex: 3,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildHeader(fontSize: 32),
+                                  const SizedBox(height: 40),
+                                  _buildCategoryTabs(),
+                                  const SizedBox(height: 40),
+                                  AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 400),
+                                    child: _buildContentForCategory(
+                                      _selectedCategory,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 40),
+                            // Right Mockup
+                            Expanded(
+                              flex: 1,
+                              child: Center(
+                                child: _buildMockupDisplay(
+                                  width: constraints.maxWidth * 0.25,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                 ),
-              ),
-            ],
+              );
+            },
           ),
-        ),
+        ],
       ),
     );
   }
 
-  Widget _buildCategoryTabs() {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: List.generate(categories.length, (index) {
-          final isSelected = index == selectedCategory;
-          return GestureDetector(
-            onTap: () {
-              setState(() {
-                selectedCategory = index;
-              });
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOut,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              child: Text(
-                categories[index],
-                style: TextStyle(
-                  color: isSelected ? Colors.white : Colors.white70,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                ),
-              ),
+  Widget _buildHeader({double fontSize = 32}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        GestureDetector(
+          onTap: () => widget.close(),
+          child: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: DkHoverIcon(icon: Icons.close, iconSize: 22),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Flexible(
+          child: Text(
+            widget.dialogItem.id,
+            style: TextStyle(
+              color: Colors.grey.shade400,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w600,
             ),
-          );
-        }),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCategoryTabs() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 900;
+
+        return Container(
+          decoration: BoxDecoration(
+            color: Color(0xFFF0F4FA).withAlpha(17),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          padding: const EdgeInsets.all(4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(_categories.length, (index) {
+              final isSelected = index == _selectedCategory;
+              return Expanded(
+                child: GestureDetector(
+                  onTap: () => setState(() => _selectedCategory = index),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? _kAccentColor.withOpacity(0.15)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                      border: isSelected
+                          ? Border.all(color: _kAccentColor.withOpacity(0.5))
+                          : null,
+                    ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isMobile ? 12 : 20,
+                      vertical: isMobile ? 8 : 12,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      _categories[index],
+                      style: TextStyle(
+                        color: isSelected ? _kAccentColor : _kOnSurfaceColor,
+                        fontWeight: isSelected
+                            ? FontWeight.bold
+                            : FontWeight.w500,
+                        fontSize: isMobile ? 14 : 16,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        );
+      },
+    );
+  }
+
+  // --- New Mockup Display Widget ---
+  Widget _buildMockupDisplay({double? width}) {
+    return AspectRatio(
+      aspectRatio: 1 / 2,
+      child: Container(
+        width: width,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(26),
+          child: Image.asset(
+            widget.dialogItem.mockupImage,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => Center(
+              child: Icon(Icons.broken_image, color: Colors.white54, size: 40),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -106,128 +206,189 @@ class _InstallationWidgetState extends State<InstallationWidget> {
   Widget _buildContentForCategory(int index) {
     switch (index) {
       case 0:
-        return _buildInstallationContent();
+        return _buildInstallationContent(key: const ValueKey(0));
       case 1:
-        return _buildManualSetupContent();
-      case 2:
-        return _buildDependenciesContent();
+        return _buildManualSetupContent(key: const ValueKey(1));
       default:
-        return const SizedBox.shrink();
+        return const SizedBox.shrink(key: ValueKey(-1));
     }
   }
 
-  Widget _buildInstallationContent() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          "Installation",
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
+  Widget _buildInstallationContent({Key? key}) {
+    return SingleChildScrollView(
+      key: key,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            "Quick Installation using Package",
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
-        const SizedBox(height: 20),
-        _buildCodeBlock(
-          "dart pub global activate majestic_ui",
-          copyText: "dart pub global activate majestic_ui",
-        ),
-        const SizedBox(height: 10),
-        _buildCodeBlock(
-          "majestic_ui add auth_page",
-          copyText: "majestic_ui add auth_page",
-        ),
-      ],
-    );
-  }
-
-  Widget _buildManualSetupContent() {
-    // This section would likely contain a TabBar or similar for the files.
-    // For this example, we'll just show a single code block.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          "Setup Manually",
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
+          const SizedBox(height: 20),
+          _buildCommandSection(
+            label: "Command",
+            code: "flutter pub add dialog_kit",
+            copyText: "flutter pub add dialog_kit",
           ),
-        ),
-        const SizedBox(height: 20),
-        _buildCodeBlock(
-          """import 'dart:ui';
-const themeAccentColor = Color(0xffff04f5f);
-const mutedForegroundColor = Color(0xffd4d4d4);""",
-          copyText: """import 'dart:ui';
-const themeAccentColor = Color(0xffff04f5f);
-const mutedForegroundColor = Color(0xffd4d4d4);""",
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDependenciesContent() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          "Dependencies",
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 20),
-        _buildCodeBlock("auto_size_text", copyText: "auto_size_text"),
-        const SizedBox(height: 20),
-        const Text(
-          "These dependencies will be auto-installed when the widget is installed.",
-          style: TextStyle(color: Colors.white54, fontSize: 16),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCodeBlock(String code, {required String copyText}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      decoration: BoxDecoration(
-        color: Colors.white10.withAlpha(13),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white.withOpacity(0.17)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
+          const SizedBox(height: 20),
+          _buildCommandSection(
+            label: "Dart",
+            code: widget.dialogItem.dialogUsageCode,
+            copyText: "majestic_ui add ${widget.dialogItem.id}",
           ),
         ],
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: SelectableText(
-              code,
-              style: const TextStyle(
-                color: Colors.white,
-                fontFamily: 'monospace',
-                fontSize: 14,
-              ),
+    );
+  }
+
+  Widget _buildManualSetupContent({Key? key}) {
+    return SingleChildScrollView(
+      key: key,
+      child: FutureBuilder<String?>(
+        future: widget.dialogItem.fullWidgetCode,
+        builder: (context, snapshot) {
+          final code = snapshot.data ?? '';
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildCommandSection(label: "Dart", code: code, copyText: code),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildCommandSection({
+    required String label,
+    required String code,
+    required String copyText,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Color(0xFFF0F4FA).withAlpha(17),
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(12),
+              topRight: Radius.circular(12),
+              bottomLeft: Radius.circular(4),
+              bottomRight: Radius.circular(4),
             ),
           ),
-          IconButton(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: copyText));
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Copied to clipboard!')),
-              );
-            },
-            icon: const Icon(Icons.copy, color: Colors.white54, size: 18),
+          child: Row(
+            children: [
+              const SizedBox(width: 12),
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.grey,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: copyText));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Code copied successfully!'),
+                      duration: Duration(seconds: 1),
+                    ),
+                  );
+                },
+                child: DkHoverIcon(icon: Icons.copy),
+              ),
+              const SizedBox(width: 12),
+            ],
+          ),
+        ),
+        const SizedBox(height: 3),
+        _buildCodeBlock(
+          "Code:",
+          code,
+          copyText: copyText,
+          isDartCode: true,
+          isExpanded: false,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCodeBlock(
+    String title,
+    String code, {
+    required String copyText,
+    bool isExpanded = false,
+    required bool isDartCode,
+  }) {
+    final codeDisplay = HighlightView(
+      code,
+      language: isDartCode ? 'dart' : 'plaintext',
+      theme: {
+        'root': TextStyle(
+          color: Color(0xffabb2bf),
+          backgroundColor: Colors.transparent,
+        ),
+        'comment': TextStyle(
+          color: Color(0xff5c6370),
+          fontStyle: FontStyle.italic,
+        ),
+        'keyword': TextStyle(color: Color(0xffc678dd)),
+        'string': TextStyle(color: Color(0xff98c379)),
+        'number': TextStyle(color: Color(0xffd19a66)),
+        'literal': TextStyle(color: Color(0xff56b6c2)),
+        'built_in': TextStyle(color: Color(0xffe6c07b)),
+      },
+    );
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Color(0xFFF0F4FA).withAlpha(17),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: _kOnSurfaceColor,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              GestureDetector(
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: copyText));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Code copied successfully!'),
+                      duration: Duration(seconds: 1),
+                    ),
+                  );
+                },
+                child: DkHoverIcon(icon: Icons.copy),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: codeDisplay,
           ),
         ],
       ),

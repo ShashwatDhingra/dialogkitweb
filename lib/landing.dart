@@ -1,6 +1,8 @@
 import 'dart:math';
+import 'package:dialog_kit_web/constants/dk_hover.dart';
 import 'package:dialog_kit_web/dialog_showcase.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class DialogKitLanding extends StatefulWidget {
   const DialogKitLanding({super.key});
@@ -55,6 +57,21 @@ class _DialogKitLandingState extends State<DialogKitLanding>
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final isMobile = size.width < 600;
+    final isTablet = size.width >= 600 && size.width < 1024;
+    final titleFontSize = isMobile
+        ? 42.0
+        : isTablet
+        ? 78.0
+        : 118.0;
+
+    final circleSize = isMobile
+        ? size.width * 0.8
+        : isTablet
+        ? size.width * 0.6
+        : 600.0;
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
@@ -67,8 +84,8 @@ class _DialogKitLandingState extends State<DialogKitLanding>
                 child: ScaleTransition(
                   scale: _bgPulseController,
                   child: Container(
-                    width: 600,
-                    height: 600,
+                    width: circleSize,
+                    height: circleSize,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
@@ -92,13 +109,13 @@ class _DialogKitLandingState extends State<DialogKitLanding>
               final particles = List.generate(10, (i) {
                 final angle =
                     (i / 10) * 2 * pi + (_particleController.value * 2 * pi);
-                final radius = 200 + (i * 15);
+                final radius = (isMobile ? 120 : 200) + (i * 10);
                 final dx = cos(angle) * radius;
                 final dy = sin(angle) * radius;
 
                 return Positioned(
-                  left: MediaQuery.of(context).size.width / 2 + dx,
-                  top: MediaQuery.of(context).size.height / 2 + dy,
+                  left: size.width / 2 + dx,
+                  top: size.height / 2 + dy,
                   child: Container(
                     width: 3,
                     height: 3,
@@ -141,7 +158,7 @@ class _DialogKitLandingState extends State<DialogKitLanding>
                       top: 20,
                       left: 20,
                       child: Text(
-                        "v 1.0",
+                        "v 0.0.1",
                         style: TextStyle(
                           color: Colors.white54,
                           fontSize: 13,
@@ -169,23 +186,25 @@ class _DialogKitLandingState extends State<DialogKitLanding>
                       ),
                     ),
 
-                    // --- Bottom Right ---
-                    const Positioned(
+                    // --- Bottom Right (LinkedIn) ---
+                    Positioned(
                       bottom: 20,
                       right: 20,
-                      child: Row(
-                        children: [
-                          Icon(Icons.link, color: Colors.white54, size: 16),
-                          SizedBox(width: 6),
-                          Text(
-                            "LinkedIn",
-                            style: TextStyle(
-                              color: Colors.white54,
-                              fontSize: 12,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
+                      child: GestureDetector(
+                        onTap: () {
+                          () async {
+                            final url = Uri.parse(
+                              'https://www.linkedin.com/in/shashwat-dhingra-0792b1236/',
+                            );
+                            if (!await launchUrl(
+                              url,
+                              mode: LaunchMode.externalApplication,
+                            )) {
+                              throw 'Could not launch $url';
+                            }
+                          };
+                        },
+                        child: DkHoverText(text: "LinkedIn"),
                       ),
                     ),
 
@@ -233,22 +252,24 @@ class _DialogKitLandingState extends State<DialogKitLanding>
                                   children: [
                                     Text(
                                       "Dialog Kit",
+                                      textAlign: TextAlign.center,
                                       style: TextStyle(
-                                        fontSize: 118,
+                                        fontSize: titleFontSize,
                                         fontWeight: FontWeight.w900,
-                                        letterSpacing: 7,
+                                        letterSpacing: isMobile ? 2 : 7,
                                         foreground: Paint()
                                           ..style = PaintingStyle.stroke
                                           ..strokeWidth = 2.5
                                           ..color = Colors.white,
                                       ),
                                     ),
-                                    const Text(
+                                    Text(
                                       "Dialog Kit",
+                                      textAlign: TextAlign.center,
                                       style: TextStyle(
-                                        fontSize: 118,
+                                        fontSize: titleFontSize,
                                         fontWeight: FontWeight.w900,
-                                        letterSpacing: 7,
+                                        letterSpacing: isMobile ? 2 : 7,
                                         color: Colors.black,
                                       ),
                                     ),
@@ -275,7 +296,8 @@ class _DialogKitLandingState extends State<DialogKitLanding>
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => DialogShowcasePage(),
+                                    builder: (context) =>
+                                        const DialogShowcasePage(),
                                   ),
                                 );
                               },
@@ -283,11 +305,11 @@ class _DialogKitLandingState extends State<DialogKitLanding>
                                 scale: 1.0,
                                 duration: const Duration(milliseconds: 200),
                                 child: AnimatedContainer(
-                                  duration: Duration(milliseconds: 400),
+                                  duration: const Duration(milliseconds: 400),
                                   curve: Curves.linear,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 22,
-                                    vertical: 10,
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: isMobile ? 16 : 22,
+                                    vertical: isMobile ? 8 : 10,
                                   ),
                                   decoration: BoxDecoration(
                                     color: Colors.grey.withAlpha(
@@ -295,10 +317,10 @@ class _DialogKitLandingState extends State<DialogKitLanding>
                                     ),
                                     borderRadius: BorderRadius.circular(7),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     "Get Started",
                                     style: TextStyle(
-                                      fontSize: 13,
+                                      fontSize: isMobile ? 11 : 13,
                                       fontWeight: FontWeight.w400,
                                       color: Colors.white70,
                                       letterSpacing: 1,

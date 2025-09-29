@@ -1,6 +1,5 @@
 import 'package:dialog_kit_web/landing.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 void main() {
   runApp(const DialogKitApp());
@@ -12,10 +11,9 @@ class DialogKitApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Dialog Kit - Flutter Package',
+      title: 'Dialog Kit',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        textTheme: GoogleFonts.outfitTextTheme(),
         useMaterial3: true,
         brightness: Brightness.dark,
         colorScheme: const ColorScheme.dark(
@@ -25,7 +23,7 @@ class DialogKitApp extends StatelessWidget {
           background: Color(0xFF1A1A2E),
           onBackground: Color(0xFFE2E8F0),
         ),
-        fontFamily: 'SF Pro Display',
+        fontFamily: 'Outfit',
       ),
       home: const DialogKitLanding(),
     );
